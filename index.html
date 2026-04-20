@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MR Chatbot</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chat-wrapper {
+      width: 420px;
+      max-width: 95vw;
+      display: flex;
+      flex-direction: column;
+      height: 90vh;
+      max-height: 700px;
+    }
+
+    /* Header */
+    .chat-header {
+      background: linear-gradient(90deg, #6a11cb, #2575fc);
+      border-radius: 18px 18px 0 0;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    .avatar {
+      width: 46px; height: 46px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+
+    .header-info h2 { color: #fff; font-size: 17px; }
+    .header-info span { color: rgba(255,255,255,0.7); font-size: 12px; }
+
+    .status-dot {
+      width: 9px; height: 9px;
+      background: #4ade80;
+      border-radius: 50%;
+      margin-left: auto;
+      box-shadow: 0 0 6px #4ade80;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Info Bar */
+    .info-bar {
+      background: rgba(255,255,255,0.07);
+      padding: 8px 16px;
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .info-bar span { display: flex; align-items: center; gap: 5px; }
+
+    /* Messages */
+    .chat-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 14px;
+      background: rgba(255,255,255,0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.15) transparent;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user { align-self: flex-end; align-items: flex-end; }
+    .message.bot  { align-self: flex-start; align-items: flex-start; }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .user .bubble {
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot .bubble {
+      background: rgba(255,255,255,0.1);
+      color: #e2e8f0;
+      border-bottom-left-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .timestamp {
+      font-size: 10px;
+      color: rgba(255,255,255,0.35);
+      margin-top: 3px;
+      padding: 0 4px;
+    }
+
+    /* Typing indicator */
+    .typing .bubble {
+      display: flex; gap: 5px; align-items: center;
+      padding: 12px 16px;
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      background: rgba(255,255,255,0.5);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-6px); }
+    }
+
+    /* Input */
+    .chat-footer {
+      background: rgba(255,255,255,0.06);
+      border-radius: 0 0 18px 18px;
+      padding: 14px;
+      display: flex;
+      gap: 10px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+
+    #userInput {
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 24px;
+      padding: 10px 16px;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    #userInput::placeholder { color: rgba(255,255,255,0.35); }
+    #userInput:focus { border-color: #6a11cb; }
+
+    #sendBtn {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      transition: transform 0.15s, opacity 0.15s;
+      flex-shrink: 0;
+    }
+
+    #sendBtn:hover { transform: scale(1.08); }
+    #sendBtn:active { transform: scale(0.95); }
+
+    /* Quick commands */
+    .quick-cmds {
+      padding: 8px 14px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .quick-cmds button {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.7);
+      border-radius: 14px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .quick-cmds button:hover {
+      background: rgba(106,17,203,0.4);
+      color: #fff;
+    }
+
+    /* Footer copyright */
+    .copyright {
+      color: rgba(255,255,255,0.3);
+      font-size: 11px;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="chat-wrapper">
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="avatar">🤖</div>
+    <div class="header-info">
+      <h2>MR Chatbot</h2>
+      <span>by Mohamed Riyas</span>
+    </div>
+    <div class="status-dot"></div>
+  </div>
+
+  <!-- Live Date/Time Bar -->
+  <div class="info-bar">
+    <span>📅 <span id="liveDate"></span></span>
+    <span>🕐 <span id="liveTime"></span></span>
+  </div>
+
+  <!-- Messages -->
+  <div class="chat-body" id="chatBody">
+    <div class="message bot">
+      <div class="bubble">👋 Hello! I'm MR Chatbot. Type <b>help</b> to see what I can do!</div>
+      <div class="timestamp">Just now</div>
+    </div>
+  </div>
+
+  <!-- Quick Commands -->
+  <div class="quick-cmds" id="quickCmds">
+    <button onclick="quickSend('date')">📅 Date</button>
+    <button onclick="quickSend('time')">🕐 Time</button>
+    <button onclick="quickSend('day')">📆 Day</button>
+    <button onclick="quickSend('joke')">😄 Joke</button>
+    <button onclick="quickSend('help')">❓ Help</button>
+    <button onclick="quickSend('who are you')">🤖 About</button>
+  </div>
+
+  <!-- Input -->
+  <div class="chat-footer">
+    <input type="text" id="userInput" placeholder="Type a message..." autocomplete="off"/>
+    <button id="sendBtn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<div class="copyright">© 2025 Mohamed Riyas. All rights reserved.</div>
+
+<script>
+  const API_URL = "http://localhost:8080/api/chat";
+  const chatBody = document.getElementById("chatBody");
+  const userInput = document.getElementById("userInput");
+
+  // Live clock
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("liveDate").textContent = now.toLocaleDateString("en-GB", { day:"2-digit", month:"long", year:"numeric" });
+    document.getElementById("liveTime").textContent = now.toLocaleTimeString("en-US", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // Enter key
+  userInput.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+
+  function quickSend(text) {
+    userInput.value = text;
+    sendMessage();
+  }
+
+  function getTime() {
+    return new Date().toLocaleTimeString("en-US", { hour:"2-digit", minute:"2-digit" });
+  }
+
+  function appendMessage(text, sender, time) {
+    const msg = document.createElement("div");
+    msg.className = `message ${sender}`;
+    msg.innerHTML = `<div class="bubble">${text}</div><div class="timestamp">${time || getTime()}</div>`;
+    chatBody.appendChild(msg);
+    chatBody.scrollTop = chatBody.scrollHeight;
+    return msg;
+  }
+
+  function showTyping() {
+    const msg = document.createElement("div");
+    msg.className = "message bot typing";
+    msg.id = "typing";
+    msg.innerHTML = `<div class="bubble"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+    chatBody.appendChild(msg);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById("typing");
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    appendMessage(text, "user");
+    userInput.value = "";
+    showTyping();
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+
+      const data = await res.json();
+      removeTyping();
+      appendMessage(data.reply || "No response.", "bot", data.timestamp);
+    } catch (err) {
+      removeTyping();
+      appendMessage("⚠️ Cannot connect to server. Make sure the API is running on port 8080.", "bot");
+    }
+  }
+</script>
+</body>
+</html>
